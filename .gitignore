@@ -1,0 +1,33 @@
+# Rust
+target/
+Cargo.lock
+
+# Node / Frontend
+node_modules/
+dist/
+.vite/
+
+# Python Sidecar
+sidecar/edge-helper/.venv/
+sidecar/edge-helper/dist/
+sidecar/edge-helper/build/
+sidecar/edge-helper/__pycache__/
+sidecar/edge-helper/*.spec
+*.pyc
+
+# Tauri bundled sidecar binaries
+src-tauri/binaries/swichy-edge-helper*
+
+# Local runtime & eval artifacts
+*.db
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+tools/khmer-eval/output/
+.swichy-dev-data/
+.DS_Store
+Thumbs.db
+
+# Test & generated schema caches
+sidecar/edge-helper/.pytest_cache/
+src-tauri/gen/schemas/

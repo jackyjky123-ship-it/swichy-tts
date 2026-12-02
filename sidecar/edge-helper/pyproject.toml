@@ -1,0 +1,19 @@
+[project]
+name = "swichy-edge-helper"
+version = "0.1.0"
+description = "Isolated NDJSON stdin/stdout helper wrapping edge-tts for SWICHY TTS"
+requires-python = ">=3.9"
+dependencies = [
+    "edge-tts>=7.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "pyinstaller>=6.0.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+python_files = ["test_*.py"]

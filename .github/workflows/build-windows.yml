@@ -1,0 +1,87 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Freeze Edge TTS sidecar
+        shell: pwsh
+        run: |
+          Set-Location sidecar/edge-helper
+          uv sync --frozen
+          uv run pytest
+          uv run python build_sidecar.py
+          if (-not (Test-Path "../../src-tauri/binaries/swichy-edge-helper-x86_64-pc-windows-msvc.exe")) {
+            throw "Expected Windows sidecar binary was not created"
+          }
+
+      - name: Install and test frontend
+        shell: pwsh
+        run: |
+          npm ci
+          npm test
+
+      - name: Build Windows NSIS installer
+        shell: pwsh
+        run: npm run tauri -- build --bundles nsis
+
+      - name: Collect installer and build portable zip
+        shell: pwsh
+        run: |
+          $releaseDir = if (Test-Path "target/release/swichy-tts.exe") { "target/release" } else { "src-tauri/target/release" }
+          $nsisDir = Join-Path $releaseDir "bundle/nsis"
+          $installer = Get-ChildItem -Path $nsisDir -Filter "*-setup.exe" | Select-Object -First 1
+          if (-not $installer) {
+            throw "NSIS installer not found in $nsisDir"
+          }
+          New-Item -ItemType Directory -Force -Path "release-artifacts" | Out-Null
+          Copy-Item $installer.FullName "release-artifacts/"
+
+          $portableDir = "dist-windows-portable"
+          New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
+          Copy-Item (Join-Path $releaseDir "swichy-tts.exe") "$portableDir/swichy-tts.exe"
+          Copy-Item "src-tauri/binaries/swichy-edge-helper-x86_64-pc-windows-msvc.exe" "$portableDir/swichy-edge-helper.exe"
+          Compress-Archive -Path "$portableDir/*" -DestinationPath "release-artifacts/SWICHY-TTS-windows-x64-portable.zip" -Force
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: swichy-tts-windows
+          path: release-artifacts/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-artifacts/*

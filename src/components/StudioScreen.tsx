@@ -27,6 +27,7 @@ import type {
 import { UsageMeterPopover } from "./UsageMeterPopover";
 import { VersionCard } from "./VersionCard";
 import { filterEdgeVoicesForLanguage } from "../utils/voices";
+import appLogo from "../assets/logo.png";
 
 const SAMPLE_KHMER = "សួស្តី! នេះគឺជាការសាកល្បងសំឡេងភាសាខ្មែរ។";
 const SAMPLE_ENGLISH = "Hello and welcome. This is a short test of both versions.";
@@ -194,7 +195,7 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
         <div className="topbar-left">
           <div className="brand-cluster">
             <span className="brand-mark" aria-hidden="true">
-              <AudioLines size={18} />
+              <img src={appLogo} alt="" className="brand-mark-img" />
             </span>
             <span className="brand">{t("appTitle")}</span>
           </div>
